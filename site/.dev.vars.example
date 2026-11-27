@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local runs (npm run dev). Never commit the real one.
+ROBOT_KEY=the-same-text-as-in-robot.key
+PAGE_KEY=the-code-for-the-control-page
+SITE_URL=http://localhost:8787

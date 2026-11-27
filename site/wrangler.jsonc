@@ -1,0 +1,16 @@
+{
+  // The robot's website. Deploy with `npm run deploy` in this folder.
+  "name": "papa-fcb",
+  "main": "src/index.js",
+  "compatibility_date": "2025-09-01",
+  // Every request goes through the code first, so the club logos are only
+  // handed to people who are logged in.
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  "durable_objects": { "bindings": [{ "name": "ROBOT", "class_name": "Robot" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Robot"] }],
+  // Every minute: look whether Bayern are playing.
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": { "SITE_URL": "https://papa-fcb.flos.life" },
+  "routes": [{ "pattern": "papa-fcb.flos.life", "custom_domain": true }]
+  // Secrets (set with `wrangler secret put`): ROBOT_KEY, PAGE_KEY
+}

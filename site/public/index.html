@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#dc052d">
+<meta name="robots" content="noindex">
+<title>Papas Bayern-Roboter</title>
+<style>
+  :root {
+    --red: #dc052d;
+    --red-dark: #a80423;
+    --blue: #0066b2;
+    --ink: #1c1c1f;
+    --muted: #6d6d75;
+    --line: #e4e4e8;
+    --card: #ffffff;
+    --page: #f3f3f5;
+    --good: #1e8e4e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #f2f2f4;
+      --muted: #a0a0aa;
+      --line: #34343a;
+      --card: #232327;
+      --page: #151517;
+      --good: #4cc57f;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    background: var(--red);
+    color: #fff;
+    padding: calc(18px + env(safe-area-inset-top)) 16px 18px;
+  }
+  header .inner, main { max-width: 480px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 22px; letter-spacing: 0.01em; }
+  .status { margin-top: 4px; font-size: 15px; opacity: 0.95; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #ffffff66; flex: none; }
+  .dot.on { background: #7dffb0; box-shadow: 0 0 0 3px #7dffb033; }
+  main { padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
+  section {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 16px;
+    border: 1px solid var(--line);
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .goal {
+    width: 100%;
+    border: 0;
+    border-radius: 14px;
+    background: var(--red);
+    color: #fff;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    padding: 22px 12px;
+    box-shadow: 0 4px 0 var(--red-dark);
+    transition: transform 0.06s, box-shadow 0.06s;
+  }
+  .goal:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--red-dark); }
+  .hint { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+  .board { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .logo { width: 72px; height: 72px; object-fit: contain; flex: none; }
+  .logo.none { visibility: hidden; }
+  .result {
+    display: flex; align-items: baseline; gap: 6px;
+    font-size: 60px; font-weight: 800; line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .result .colon { color: var(--muted); font-weight: 600; }
+  .steps { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 12px; }
+  .round {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    border: 2px solid var(--line);
+    background: transparent;
+    font-size: 30px;
+    line-height: 1;
+  }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+  .row + .row { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
+  .row label { flex: 1; }
+  select, .plain {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 10px;
+    max-width: 62%;
+  }
+  .plain { max-width: none; width: 100%; text-align: center; margin-top: 8px; }
+  .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .choices button {
+    border: 2px solid var(--line);
+    background: transparent;
+    border-radius: 10px;
+    padding: 10px 4px;
+    font-size: 15px;
+  }
+  .choices button[aria-pressed="true"] { border-color: var(--red); background: var(--red); color: #fff; }
+  .choices.two { grid-template-columns: repeat(2, 1fr); }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; align-items: center; }
+  .swatches button, .swatches input {
+    width: 38px; height: 38px; padding: 0; flex: none;
+    border-radius: 50%; border: 2px solid var(--line); background: var(--swatch);
+  }
+  .swatches button[aria-pressed="true"] { outline: 3px solid var(--red); outline-offset: 2px; }
+  .swatches input { border-radius: 10px; background: transparent; }
+  .search { display: flex; gap: 6px; margin-top: 8px; }
+  .search input {
+    flex: 1; min-width: 0; font: inherit; color: inherit; background: transparent;
+    border: 2px solid var(--line); border-radius: 10px; padding: 9px 10px;
+  }
+  .search button { border: 2px solid var(--line); background: transparent; border-radius: 10px; padding: 9px 12px; }
+  .places { list-style: none; margin: 6px 0 0; padding: 0; }
+  .places button {
+    width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line);
+    background: transparent; padding: 10px 2px;
+  }
+  .places small { display: block; opacity: 0.65; }
+  .switch { position: relative; width: 52px; height: 32px; flex: none; }
+  .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+  .switch span {
+    position: absolute; inset: 0;
+    border-radius: 16px;
+    background: var(--line);
+    transition: background 0.15s;
+    pointer-events: none;
+  }
+  .switch span::after {
+    content: "";
+    position: absolute; top: 3px; left: 3px;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px #0005;
+    transition: transform 0.15s;
+  }
+  .switch input:checked + span { background: var(--good); }
+  .switch input:checked + span::after { transform: translateX(20px); }
+  .switch input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; }
+  input[type="range"] { flex: 1; max-width: 60%; accent-color: var(--red); height: 32px; }
+  .match { font-size: 15px; color: var(--muted); margin: 10px 0 0; }
+  .field { display: block; margin: 0 0 6px; font-size: 15px; color: var(--muted); }
+  #code {
+    font: inherit; color: inherit; background: transparent;
+    width: 100%; padding: 12px; margin-bottom: 12px;
+    border: 2px solid var(--line); border-radius: 10px;
+    font-size: 22px; letter-spacing: 0.2em;
+  }
+  .main {
+    font: inherit; font-weight: 700; width: 100%; padding: 14px;
+    border: 0; border-radius: 12px; background: var(--red); color: #fff;
+  }
+  .wrong { color: var(--red); margin: -4px 0 12px; font-size: 15px; }
+  .quiet { border: 0; color: var(--muted); font-size: 15px; margin-top: 0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="inner">
+    <h1>Papas Bayern-Roboter</h1>
+    <div class="status"><span class="dot" id="dot"></span><span id="status">Verbinde …</span></div>
+  </div>
+</header>
+
+<main id="login" hidden>
+  <section>
+    <form id="login-form">
+      <h2>Anmelden</h2>
+      <label for="code" class="field">Code</label>
+      <input id="code" type="password" inputmode="numeric" autocomplete="current-password" required>
+      <p id="wrong" class="wrong" hidden>Der Code stimmt nicht.</p>
+      <button class="main" type="submit" id="login-button">Anmelden</button>
+    </form>
+    <p class="hint">Den Code zeigt der Roboter als QR-Code in seinen Augen.</p>
+  </section>
+</main>
+
+<main id="controls" hidden>
+  <section>
+    <button class="goal" id="goal">TOR!</button>
+    <p class="hint">Zählt ein Tor für Bayern dazu und lässt den Roboter jubeln.</p>
+    <button class="plain" id="celebrate">Nur jubeln</button>
+    <button class="plain" id="birthday">Geburtstag feiern</button>
+    <button class="plain" id="stop">Stopp</button>
+  </section>
+
+  <section>
+    <h2>Spielstand</h2>
+    <div class="board">
+      <img class="logo" id="bayern-logo" alt="FC Bayern München" width="72" height="72">
+      <div class="result" aria-live="polite"><span id="goals">0</span><span class="colon">:</span><span>0</span></div>
+      <img class="logo" id="opponent-logo" alt="" width="72" height="72">
+    </div>
+    <div class="steps">
+      <button class="round" id="minus" aria-label="Ein Tor weniger für Bayern">−</button>
+      <span class="hint" style="margin:0">Bayern-Tore</span>
+      <button class="round" id="plus" aria-label="Ein Tor mehr für Bayern">+</button>
+    </div>
+    <div class="row" style="margin-top:14px; border-top:1px solid var(--line); padding-top:8px">
+      <label for="opponent">Gegner</label>
+      <select id="opponent"></select>
+    </div>
+    <div class="row">
+      <label for="follow">Live-Spiele verfolgen</label>
+      <div class="switch"><input type="checkbox" id="follow"><span></span></div>
+    </div>
+    <p class="match" id="match" hidden></p>
+  </section>
+
+  <section>
+    <h2>Augen</h2>
+    <p class="hint" style="margin-top:0">Was die Augen zeigen. Bei mehreren wechseln sie sich ab.</p>
+    <div class="choices two" id="pages">
+      <button data-page="eyes">Augen</button>
+      <button data-page="score">Spielstand</button>
+      <button data-page="clock">Uhrzeit</button>
+      <button data-page="weather">Wetter</button>
+    </div>
+    <button class="plain" id="qr">QR-Code in den Augen zeigen</button>
+  </section>
+
+  <section>
+    <h2>Ort</h2>
+    <p class="hint" style="margin-top:0">Für Uhrzeit und Wetter: <strong id="place"></strong><span id="weather"></span></p>
+    <form class="search" id="place-form">
+      <input id="place-query" type="search" placeholder="Anderen Ort suchen" autocomplete="off" aria-label="Ort suchen">
+      <button type="submit" id="place-search">Suchen</button>
+    </form>
+    <ul class="places" id="places"></ul>
+  </section>
+
+  <section>
+    <h2>Leuchtring</h2>
+    <div class="row">
+      <label for="lights">Lichter</label>
+      <div class="switch"><input type="checkbox" id="lights"><span></span></div>
+    </div>
+    <div class="choices" id="ring" style="margin-top:10px">
+      <button data-ring="eye">Roboterauge</button>
+      <button data-ring="rainbow">Regenbogen</button>
+      <button data-ring="pulse">Pulsieren</button>
+      <button data-ring="steady">Dauerlicht</button>
+      <button data-ring="chase">Lauflicht</button>
+      <button data-ring="sparkle">Funkeln</button>
+    </div>
+    <div class="swatches" id="colours" aria-label="Farbe">
+      <button data-colour="dc052d" style="--swatch:#dc052d" aria-label="Rot"></button>
+      <button data-colour="ffffff" style="--swatch:#ffffff" aria-label="Weiß"></button>
+      <button data-colour="ff7a00" style="--swatch:#ff7a00" aria-label="Orange"></button>
+      <button data-colour="ffd000" style="--swatch:#ffd000" aria-label="Gelb"></button>
+      <button data-colour="18c934" style="--swatch:#18c934" aria-label="Grün"></button>
+      <button data-colour="0a6cff" style="--swatch:#0a6cff" aria-label="Blau"></button>
+      <button data-colour="a020f0" style="--swatch:#a020f0" aria-label="Lila"></button>
+      <input type="color" id="colour" aria-label="Eigene Farbe">
+    </div>
+    <p class="hint" id="colour-hint" style="margin:4px 0 0"></p>
+    <div class="row">
+      <label for="bright">Helligkeit</label>
+      <input type="range" id="bright" min="5" max="100" step="5">
+    </div>
+  </section>
+
+  <section>
+    <h2>Ton</h2>
+    <div class="row">
+      <label for="sound">Torhymne</label>
+      <div class="switch"><input type="checkbox" id="sound"><span></span></div>
+    </div>
+    <div class="row">
+      <label for="volume">Lautstärke</label>
+      <input type="range" id="volume" min="0" max="30" step="1">
+    </div>
+  </section>
+  <button class="plain quiet" id="logout">Abmelden</button>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  let state = null;
+  // Don't let an answer that was already on its way undo a fresh tap.
+  let changedAt = 0;
+  let loggedIn = false;
+
+  async function call(action, body) {
+    const response = await fetch(`/api/${action}`, {
+      method: body === undefined ? "GET" : "POST",
+      headers: { "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (response.status === 403) throw new Error("locked");
+    if (response.status === 429) throw new Error("closed");
+    if (!response.ok) throw new Error(`Fehler ${response.status}`);
+    return response.json();
+  }
+
+  function showLogin() {
+    loggedIn = false;
+    state = null;
+    $("login").hidden = false;
+    $("controls").hidden = true;
+    $("status").textContent = "Bitte anmelden";
+    $("dot").classList.remove("on");
+  }
+
+  async function logIn(code) {
+    $("login-button").disabled = true;
+    $("wrong").hidden = true;
+    try {
+      await call("login", { code });
+      loggedIn = true;
+      $("code").value = "";
+      $("status").textContent = "Verbinde …";
+      await refresh();
+    } catch (error) {
+      showLogin();
+      if (error.message === "locked" || error.message === "closed") {
+        $("wrong").textContent = error.message === "closed"
+          ? "Zu viele falsche Versuche. Bitte in einer Viertelstunde noch einmal probieren."
+          : "Der Code stimmt nicht.";
+        $("wrong").hidden = false;
+      } else {
+        $("status").textContent = "Keine Verbindung zur Webseite";
+      }
+    }
+    $("login-button").disabled = false;
+  }
+
+  function matchText(match) {
+    if (!match) return "";
+    const kickoff = new Date(match.kickoff);
+    const sinceKickoff = Date.now() - match.kickoff;
+    const score = `${match.bayernGoals}:${match.opponentGoals}`;
+    if (match.finished) return `Letztes Spiel: Bayern – ${match.opponentName} ${score}`;
+    if (sinceKickoff >= 0) return `Läuft gerade: Bayern – ${match.opponentName} ${score}`;
+    const when = kickoff.toLocaleString("de-DE", {
+      weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit",
+    });
+    return `Nächstes Spiel: ${match.opponentName}, ${when} Uhr`;
+  }
+
+  // The logos are only handed out after logging in, so they are set here
+  // and not written into the page.
+  function setLogo(image, logo, name) {
+    const address = logo ? `/logos/${logo}.png` : "";
+    if (image.dataset.logo !== address) {
+      image.dataset.logo = address;
+      if (address) image.src = address;
+      else image.removeAttribute("src");
+    }
+    image.alt = name;
+    image.classList.toggle("none", !address);
+  }
+
+  function render() {
+    if (!state) return;
+    $("login").hidden = true;
+    $("controls").hidden = false;
+    $("dot").classList.toggle("on", state.online);
+    $("status").textContent = state.online ? "Roboter ist online" : "Roboter ist offline";
+
+    $("goals").textContent = state.goals;
+    $("minus").disabled = state.goals <= 0;
+    $("plus").disabled = state.goals >= 99;
+    setLogo($("bayern-logo"), "bayern-munchen", "FC Bayern München");
+    const club = state.clubs.find((c) => c.logo === state.opponent);
+    setLogo($("opponent-logo"), club?.logo, club?.name ?? "");
+
+    const opponent = $("opponent");
+    if (opponent.options.length === 0) {
+      opponent.add(new Option("Unbekannt", ""));
+      for (const club of state.clubs) opponent.add(new Option(club.name, club.logo));
+    }
+    if (document.activeElement !== opponent) opponent.value = state.opponent;
+
+    for (const button of $("pages").children) {
+      button.setAttribute("aria-pressed", String(state.pages.includes(button.dataset.page)));
+    }
+    $("place").textContent = state.place.name;
+    $("weather").textContent = state.weather ? `, gerade ${state.weather.temperature} °C` : "";
+    for (const button of $("ring").children) {
+      button.setAttribute("aria-pressed", String(button.dataset.ring === state.ring));
+    }
+    // The robot's eye and the rainbow bring their own colours.
+    const coloured = !["eye", "rainbow"].includes(state.ring);
+    for (const button of $("colours").querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(coloured && button.dataset.colour === state.colour));
+      button.disabled = !coloured || !state.lights;
+    }
+    if (document.activeElement !== $("colour")) $("colour").value = `#${state.colour}`;
+    $("colour").disabled = !coloured || !state.lights;
+    $("colour-hint").textContent = coloured ? "" : "Dieses Licht hat seine eigenen Farben.";
+    for (const button of $("ring").children) button.disabled = !state.lights;
+    if (document.activeElement !== $("bright")) $("bright").value = state.bright;
+    $("bright").disabled = !state.lights;
+    $("follow").checked = state.follow;
+    $("sound").checked = state.sound;
+    $("lights").checked = state.lights;
+    if (document.activeElement !== $("volume")) $("volume").value = state.volume;
+    $("volume").disabled = !state.sound;
+
+    const text = state.follow ? matchText(state.match) : "";
+    $("match").textContent = text;
+    $("match").hidden = !text;
+  }
+
+  async function refresh() {
+    const asked = Date.now();
+    try {
+      const fresh = await call("state");
+      loggedIn = true;
+      if (asked >= changedAt) {
+        state = fresh;
+        render();
+      }
+    } catch (error) {
+      if (error.message === "locked") return showLogin();
+      $("status").textContent = "Keine Verbindung zur Webseite";
+      $("dot").classList.remove("on");
+    }
+  }
+
+  // Shows a change at once, then tells the website.
+  async function change(changes) {
+    if (!state) return;
+    Object.assign(state, changes);
+    changedAt = Date.now();
+    render();
+    try {
+      const fresh = await call("set", changes);
+      state = fresh;
+      render();
+    } catch {
+      refresh();
+    }
+  }
+
+  async function press(button, action, body = {}) {
+    button.disabled = true;
+    changedAt = Date.now();
+    try {
+      const answer = await call(action, body);
+      if (answer.clubs) state = answer;
+    } catch {
+      // The status line shows connection trouble on the next refresh.
+    }
+    button.disabled = false;
+    render();
+  }
+
+  $("login-form").onsubmit = (event) => {
+    event.preventDefault();
+    const code = $("code").value.trim();
+    if (code) logIn(code);
+  };
+  $("logout").onclick = async () => {
+    try { await call("logout", {}); } catch {}
+    showLogin();
+  };
+
+  $("goal").onclick = () => press($("goal"), "goal");
+  $("celebrate").onclick = () => press($("celebrate"), "celebrate");
+  $("qr").onclick = () => press($("qr"), "qr");
+  $("birthday").onclick = () => press($("birthday"), "birthday");
+  $("stop").onclick = () => press($("stop"), "stop");
+  $("minus").onclick = () => change({ goals: Math.max(0, state.goals - 1) });
+  $("plus").onclick = () => change({ goals: Math.min(99, state.goals + 1) });
+  $("opponent").onchange = (event) => change({ opponent: event.target.value });
+  $("pages").onclick = (event) => {
+    const page = event.target.dataset.page;
+    if (!page) return;
+    const pages = state.pages.includes(page)
+      ? state.pages.filter((other) => other !== page)
+      : [...state.pages, page];
+    // The eyes always show something.
+    if (pages.length > 0) change({ pages });
+  };
+  $("ring").onclick = (event) => {
+    const ring = event.target.dataset.ring;
+    if (ring) change({ ring });
+  };
+  $("colours").onclick = (event) => {
+    const colour = event.target.dataset.colour;
+    if (colour) change({ colour });
+  };
+  $("colour").onchange = (event) => change({ colour: event.target.value.slice(1).toLowerCase() });
+  $("bright").onchange = (event) => change({ bright: Number(event.target.value) });
+
+  $("place-form").onsubmit = async (event) => {
+    event.preventDefault();
+    const list = $("places");
+    const note = (text) => {
+      const item = document.createElement("li");
+      item.className = "hint";
+      item.textContent = text;
+      list.replaceChildren(item);
+    };
+    const query = $("place-query").value.trim();
+    if (query.length < 2) return;
+    $("place-search").disabled = true;
+    try {
+      const { places } = await call("places", { query });
+      if (places.length === 0) note("Nichts gefunden.");
+      else list.replaceChildren(...places.map((place) => {
+        const item = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        const region = document.createElement("small");
+        region.textContent = place.region;
+        button.append(place.name, region);
+        button.onclick = () => {
+          const { region: _, ...chosen } = place;
+          list.replaceChildren();
+          $("place-query").value = "";
+          change({ place: chosen, weather: null });
+        };
+        item.append(button);
+        return item;
+      }));
+    } catch {
+      note("Die Suche hat nicht geklappt. Bitte noch einmal versuchen.");
+    }
+    $("place-search").disabled = false;
+  };
+  for (const flag of ["follow", "sound", "lights"]) {
+    $(flag).onchange = (event) => change({ [flag]: event.target.checked });
+  }
+  $("volume").onchange = (event) => change({ volume: Number(event.target.value) });
+
+  // The robot's QR code carries the code behind the "#": log in with it.
+  const fromLink = new URLSearchParams(location.hash.slice(1)).get("k");
+  if (fromLink) {
+    history.replaceState(null, "", location.pathname);
+    logIn(fromLink);
+  } else {
+    refresh();
+  }
+  setInterval(() => {
+    if (loggedIn && !document.hidden) refresh();
+  }, 3000);
+  document.addEventListener("visibilitychange", () => {
+    if (loggedIn && !document.hidden) refresh();
+  });
+})();
+</script>
+</body>
+</html>
