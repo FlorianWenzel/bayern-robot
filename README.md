@@ -8,6 +8,10 @@ It is an ESP32-C3 with two round displays for eyes, two servo arms, a ring of
 LEDs in its base and an MP3 player, in a resin-printed body. A small website
 controls it and tells it about the matches.
 
+| Waiting for Wi-Fi | Scoreboard | Birthday |
+|:---:|:---:|:---:|
+| <img src="docs/images/setup.jpg" width="260" alt="The robot in setup mode: a QR code in one eye, the hotspot's name and password in the other"> | <img src="docs/images/scoreboard.gif" width="260" alt="The robot showing the score in its eyes, the ring in its base glowing red"> | <img src="docs/images/birthday.gif" width="260" alt="The robot dancing with squeezed-shut happy eyes, confetti and a rainbow round its base"> |
+
 ## What it does
 
 - **Celebrates Bayern's goals.** The website follows Bayern's matches in the
